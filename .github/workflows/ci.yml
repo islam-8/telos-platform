@@ -48,7 +48,7 @@ jobs:
       - run: pip install -r requirements/lock-dev-py312.txt && pip install --no-deps -e .
       - name: closed-loop acceptance (emulation)
         run: telos verify --json verification.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: verification, path: verification.json }
       - name: kernel data-plane tests (veth namespaces, nftables)
