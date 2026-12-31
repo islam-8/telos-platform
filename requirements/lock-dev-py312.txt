@@ -110,7 +110,7 @@ types-psutil==7.2.2.20261217
     # via telos-platform (pyproject.toml)
 types-pyserial==3.5.0.20261216
     # via telos-platform (pyproject.toml)
-types-pyyaml==6.0.12.20261217
+types-pyyaml==6.0.12.20261226
     # via telos-platform (pyproject.toml)
 typing-extensions==4.16.0
     # via
