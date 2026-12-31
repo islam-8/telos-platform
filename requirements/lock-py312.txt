@@ -46,7 +46,7 @@ pydantic-core==2.50.5
     # via pydantic
 pyserial==3.5
     # via telos-platform (pyproject.toml)
-python-dotenv==1.2.4
+python-dotenv==1.2.5
     # via uvicorn
 pyyaml==6.0.5
     # via
