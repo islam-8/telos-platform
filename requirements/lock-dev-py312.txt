@@ -106,7 +106,7 @@ starlette==1.11.2
     # via fastapi
 threadpoolctl==3.8.0
     # via scikit-learn
-types-psutil==7.2.2.20261217
+types-psutil==7.2.2.20261223
     # via telos-platform (pyproject.toml)
 types-pyserial==3.5.0.20261216
     # via telos-platform (pyproject.toml)
