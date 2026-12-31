@@ -14,7 +14,7 @@ RUN apt-get update \
  && python -m venv /opt/venv
 
 # ------------------------------------------------------------------------------------------------ SoapyPlutoSDR (hw flavour only)
-FROM ubuntu:24.04 AS soapy-pluto
+FROM ubuntu:26.04 AS soapy-pluto
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
  && apt-get install -y --no-install-recommends build-essential cmake pkg-config libsoapysdr-dev libiio-dev libad9361-dev ca-certificates \
@@ -26,7 +26,7 @@ RUN test -f /src/SoapyPlutoSDR/CMakeLists.txt || { echo "ERROR: run 'git submodu
  && DESTDIR=/out cmake --install /build
 
 # ------------------------------------------------------------------------------------------------ hw base
-FROM ubuntu:24.04 AS base-hw
+FROM ubuntu:26.04 AS base-hw
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
