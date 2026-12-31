@@ -1,0 +1,30 @@
+# Docker Compose emulation profile: node telemetry arrives over the real MQTT broker (telos node-sim publishes like an ESP32),
+# platform events are mirrored back to the broker. Everything else is identical to telos.emulation.yaml.
+mode: emulation
+tick_s: 1.0
+phy:
+  device: {driver: replay}
+  center_hz: 433920000
+  sample_rate: 2000000
+  gain_db: 30
+  channels: {count: 4, spacing_hz: 500000, link_fs: 500000}
+  initial_channel: 1
+  probe: {enabled: true, frames_per_tick: 3, payload_bytes: 48}
+link: {rsl_dbm: -85.0, shadowing_sigma_db: 2.0, fading_profile: epa, rician_k_db: 10.0, doppler_hz: 5.0}
+transport:
+  backend: sim
+  primary: A
+  paths:
+    - {name: A, kind: rf, capacity_bps: 1350000, delay_ms: 6.0, jitter_ms: 1.0, loss: 0.0}
+    - {name: B, kind: static, capacity_bps: 12000000, delay_ms: 28.0, jitter_ms: 4.0, loss: 0.002}
+traffic: {source: pcap, target_mbps: 0.9}
+nodes:
+  synthetic: false                 # telemetry comes from the broker
+  stale_s: 20
+ai: {enabled: true}
+api: {host: 0.0.0.0, port: 8080}
+bus:
+  mqtt_url: mqtt://mosquitto:1883
+  client_id: telos
+scenario: {name: interference-hop, seed: 7, capture_s: 12}
+data_dir: /app/data

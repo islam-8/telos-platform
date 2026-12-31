@@ -1,0 +1,15 @@
+# UERANSIM gNB for the srsRAN-Project Open5GS 5GC (PLMN 001/01, TAC 7, AMF 10.53.1.2:38412)
+mcc: '001'
+mnc: '01'
+nci: '0x000000010'
+idLength: 32
+tac: 7
+linkIp: 10.53.1.20
+ngapIp: 10.53.1.20
+gtpIp: 10.53.1.20
+amfConfigs:
+  - address: 10.53.1.2
+    port: 38412
+slices:
+  - sst: 1
+ignoreStreamIds: true

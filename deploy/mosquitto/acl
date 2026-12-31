@@ -1,0 +1,9 @@
+# The platform user reads and writes everything under telos/v1/.
+user telos
+topic readwrite telos/v1/#
+
+# Every other user is an embedded node: it may only publish its own telemetry/status and read its own commands.
+# (%u is replaced by the MQTT user name; create one user per node, named after the node id.)
+pattern write telos/v1/node/%u/telemetry
+pattern write telos/v1/node/%u/status
+pattern read telos/v1/node/%u/cmd

@@ -1,0 +1,72 @@
+# TELOS emulation mode (MODE=emulation): the whole platform runs on a standard Linux machine.
+# RF comes from a replayable SigMF IQ capture, traffic from a PCAP; interferers, fades, outages and thermal faults are
+# injected by the scenario engine. `telos gen-data` creates the capture and PCAP; real recordings can replace them.
+mode: emulation
+tick_s: 1.0
+log_level: INFO
+site:
+  name: telos-emulation
+phy:
+  device:
+    driver: replay                 # SigMF replay SDR (virtual retune, oscillator-error model, scenario layer)
+  center_hz: 433920000             # ISM band
+  sample_rate: 2000000
+  gain_db: 30
+  channels:
+    count: 4
+    spacing_hz: 500000
+    link_fs: 500000                # OFDM link sample rate: 6.25 ksym/s, 406 kHz occupied
+  initial_channel: 1
+  dbfs_to_dbm: -70.0
+  probe:
+    enabled: true
+    frames_per_tick: 3
+    payload_bytes: 48
+link:
+  rsl_dbm: -85.0
+  shadowing_sigma_db: 2.0
+  fading_profile: epa              # 3GPP extended pedestrian A, Rician K = 10 dB (fixed wireless)
+  rician_k_db: 10.0
+  doppler_hz: 5.0
+ran:
+  bler_target: 0.1
+  harq_max_tx: 4
+  harq_rtt_ms: 8.0
+  ai_ttl_s: 3.0
+  overhead: 0.9
+transport:
+  backend: sim
+  primary: A
+  min_dwell_s: 6.0
+  paths:
+    - {name: A, kind: rf, capacity_bps: 1350000, delay_ms: 6.0, jitter_ms: 1.0, loss: 0.0, buffer_ms: 300}
+    - {name: B, kind: static, capacity_bps: 12000000, delay_ms: 28.0, jitter_ms: 4.0, loss: 0.002, buffer_ms: 300}
+traffic:
+  source: pcap                     # defaults to <data_dir>/pcap/synthetic_mix.pcap (made by `telos gen-data`)
+  pcap_paths: []                   # or list your own recordings: [captures/site-a.pcapng]
+  target_mbps: 0.9
+  loop: true
+nodes:
+  synthetic: true
+  stale_s: 20
+ai:
+  enabled: true
+  amc: true
+  channel: true
+  traffic: true
+  afc: true
+  anomaly: true
+  guard:
+    max_actions_per_min: 8
+    channel_dwell_s: 15
+    path_dwell_s: 10
+    canary_s: 6
+    rollback_goodput_drop: 0.3
+api:
+  host: 127.0.0.1
+  port: 8080
+scenario:
+  name: interference-hop           # quiet | interference-hop | link-outage | ntn-pass | thermal-drift | storm
+  seed: 7
+  capture_s: 12
+data_dir: data

@@ -1,0 +1,96 @@
+groups:
+  - name: telos-recording
+    interval: 10s
+    rules:
+      - record: telos:link_availability:ratio_5m
+        expr: avg_over_time(telos_link_up[5m])
+      - record: telos:voice_mos:avg_5m
+        expr: avg_over_time(telos_net_voice_mos[5m])
+      - record: telos:path_loss:max_1m
+        expr: max by (path) (max_over_time(telos_net_path_loss_ratio[1m]))
+
+  - name: telos-link
+    rules:
+      - alert: LinkSinrLow
+        expr: telos_link_sinr_db < 8
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: "Radio link SINR {{ $value | printf \"%.1f\" }} dB is below the 8 dB service threshold"
+      - alert: LinkDown
+        expr: telos_link_up == 0
+        for: 20s
+        labels: {severity: critical}
+        annotations:
+          summary: "Radio link A has been down for 20 s"
+      - alert: LinkBlerSustained
+        expr: avg_over_time(telos_link_bler_effective[1m]) > 0.3
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "First-transmission BLER above 30% for a minute"
+      - alert: InterferenceDetected
+        expr: max(telos_phy_channel_excess_db) > 6
+        for: 5s
+        labels: {severity: info}
+        annotations:
+          summary: "Interference detected on a monitored channel ({{ $value | printf \"%.1f\" }} dB above the noise floor)"
+
+  - name: telos-transport
+    rules:
+      - alert: PathLossHigh
+        expr: telos:path_loss:max_1m{path="A"} > 0.12
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "Path A loss ratio above 12%"
+      - alert: VoiceMosLow
+        expr: telos_net_voice_mos < 3.2
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "Voice MOS {{ $value | printf \"%.2f\" }} is below 3.2"
+      - alert: VoiceSloFastBurn
+        expr: telos_slo_burn_rate{slo="voice",window="fast"} > 6 and telos_slo_burn_rate{slo="voice",window="slow"} > 3
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "Voice SLO error budget is burning at {{ $value | printf \"%.1f\" }}x"
+      - alert: BackupPathDown
+        expr: telos_net_path_up{path="B"} == 0
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "Backup path B is unavailable"
+
+  - name: telos-platform
+    rules:
+      - alert: TelosDown
+        expr: up{job="telos"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "TELOS API is not reachable by Prometheus"
+      - alert: ServiceTickErrors
+        expr: increase(telos_service_errors_total[5m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "Service {{ $labels.service }} raised errors in its tick loop"
+      - alert: SdrDisconnected
+        expr: telos_phy_device_connected == 0
+        for: 20s
+        labels: {severity: critical}
+        annotations:
+          summary: "SDR is not streaming"
+      - alert: NodeOverTemperature
+        expr: telos_node_temperature_celsius > 65
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "Node {{ $labels.node }} at {{ $value | printf \"%.1f\" }} C"
+      - alert: NodeOffline
+        expr: telos_node_online == 0
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "Node {{ $labels.node }} stopped sending telemetry"

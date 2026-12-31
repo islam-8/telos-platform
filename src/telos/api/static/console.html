@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TELOS Operations Console</title>
+<style>
+:root {
+  color-scheme: dark;
+  --ground: #0a1642; --panel: #0e1f5c; --panel-2: #12286f; --line: #263d8f; --line-soft: #1b3079;
+  --ink: #ecf1ff; --ink-2: #a9b8ea; --ink-3: #7686c4;
+  --royal: #4169e1; --royal-2: #6f8ff0; --gold: #f0b92a; --gold-2: #ffd666;
+  --ok: #5fd38d; --minor: #ffe08a; --major: #ff9a52; --critical: #ff6b7a;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ground); color: var(--ink); font: 14px/1.45 var(--sans); }
+body { background: radial-gradient(1200px 500px at 20% -10%, #17298a 0%, transparent 60%), var(--ground); min-height: 100vh; }
+header { display: flex; align-items: center; gap: 18px; padding: 12px 22px; border-bottom: 1px solid var(--line-soft); background: rgba(10,22,66,.72); backdrop-filter: blur(6px); position: sticky; top: 0; z-index: 5; }
+.brand { display: flex; align-items: baseline; gap: 10px; }
+.brand b { font-size: 20px; letter-spacing: .18em; color: var(--gold); }
+.brand span { color: var(--ink-2); font-size: 13px; }
+.chip { font: 600 11px/1 var(--mono); padding: 5px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
+.chip.gold { border-color: var(--gold); color: var(--gold); }
+.chip.ok { border-color: var(--ok); color: var(--ok); }
+.chip.bad { border-color: var(--critical); color: var(--critical); }
+.grow { flex: 1; }
+button, input { font: inherit; color: var(--ink); }
+button { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+button:hover { border-color: var(--royal-2); }
+button.primary { background: var(--gold); color: #1a1500; border-color: var(--gold); font-weight: 600; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+input { background: #0a1642; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 190px; }
+main { display: grid; gap: 14px; padding: 16px 22px 28px; grid-template-columns: minmax(0, 1.9fr) minmax(300px, 1fr); }
+.card { background: linear-gradient(180deg, var(--panel) 0%, #0c1b52 100%); border: 1px solid var(--line-soft); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+.card h2 { margin: 0 0 10px; font-size: 12px; font-weight: 600; color: var(--ink-2); letter-spacing: .06em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+.card h2 .sub { margin-left: auto; font: 11px var(--mono); color: var(--ink-3); text-transform: none; letter-spacing: 0; }
+.span-2 { grid-column: 1 / -1; }
+canvas { width: 100%; display: block; border-radius: 8px; background: #091443; }
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.kpi { padding: 8px 10px; border-radius: 10px; background: rgba(65,105,225,.10); border: 1px solid var(--line-soft); }
+.kpi label { display: block; font-size: 11px; color: var(--ink-3); }
+.kpi .v { font: 600 22px/1.15 var(--mono); font-variant-numeric: tabular-nums; }
+.kpi .u { font-size: 11px; color: var(--ink-3); margin-left: 3px; font-weight: 400; }
+.gold { color: var(--gold-2); }
+.path { display: grid; grid-template-columns: 46px 1fr; gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.path:first-of-type { border-top: 0; }
+.path .name { font: 700 20px var(--mono); color: var(--gold); }
+.path .name.off { color: var(--ink-3); }
+.bar { height: 8px; border-radius: 99px; background: #0a1642; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--royal), var(--royal-2)); }
+.bar.cap > i { background: linear-gradient(90deg, #2a3f8f, #3c58c4); }
+.meta { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px 14px; font: 12px var(--mono); color: var(--ink-2); }
+.meta b { color: var(--ink); font-weight: 600; }
+.list { display: grid; gap: 6px; max-height: 330px; overflow: auto; padding-right: 4px; }
+.row { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; padding: 8px 10px; border-radius: 10px; background: rgba(65,105,225,.08); border: 1px solid var(--line-soft); }
+.row .t { font: 11px var(--mono); color: var(--ink-3); white-space: nowrap; }
+.row .body { min-width: 0; }
+.row .body b { font-weight: 600; }
+.row .body small { display: block; color: var(--ink-2); overflow-wrap: anywhere; }
+.sev { font: 700 10px var(--mono); padding: 3px 7px; border-radius: 6px; border: 1px solid; text-transform: uppercase; }
+.sev.critical { color: var(--critical); border-color: var(--critical); } .sev.major { color: var(--major); border-color: var(--major); }
+.sev.minor, .sev.warning { color: var(--minor); border-color: var(--minor); } .sev.cleared, .sev.applied, .sev.confirmed { color: var(--ok); border-color: var(--ok); }
+.sev.rejected, .sev.rolled_back { color: var(--critical); border-color: var(--critical); } .sev.pending { color: var(--ink-2); border-color: var(--line); }
+.tag { font: 11px var(--mono); color: var(--gold-2); }
+.empty { color: var(--ink-3); padding: 14px 4px; font-size: 13px; }
+.nodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.node { padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: 10px; background: rgba(65,105,225,.08); }
+.node h3 { margin: 0 0 4px; font: 600 13px var(--mono); display: flex; justify-content: space-between; }
+.node .m { font: 12px var(--mono); color: var(--ink-2); display: flex; justify-content: space-between; }
+.controls { display: none; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 22px; border-bottom: 1px solid var(--line-soft); background: rgba(14,31,92,.6); }
+.controls.open { display: flex; }
+.hint { color: var(--ink-3); font-size: 12px; }
+@media (max-width: 980px) { main { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(2, 1fr); } header { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><b>TELOS</b><span>Operations Console</span></div>
+  <span class="chip gold" id="mode">mode</span>
+  <span class="chip" id="scenario">scenario</span>
+  <span class="chip" id="conn">connecting</span>
+  <span class="grow"></span>
+  <span class="chip" id="clock">t = 0 s</span>
+  <button id="toggle-controls" aria-expanded="false">Controls</button>
+</header>
+<div class="controls" id="controls">
+  <input id="token" type="password" placeholder="API bearer token" autocomplete="off" aria-label="API bearer token">
+  <button id="save-token">Use token</button>
+  <button id="ai-toggle">AI control: on</button>
+  <button data-inject='{"kind":"interferer","duration_s":25,"params":{"channel":"active","style":"wideband","excess_db":26}}'>Jam active channel</button>
+  <button data-inject='{"kind":"blockage","duration_s":15,"params":{"attenuation_db":32}}'>Fade link −32 dB</button>
+  <button data-inject='{"kind":"path_outage","duration_s":15,"params":{"path":"B"}}'>Fail backup path</button>
+  <button data-inject='{"kind":"fan_failure","duration_s":60,"params":{"node":"stm32-rf","delta_c":30,"ramp_s":30}}'>Overheat RF node</button>
+  <span class="hint" id="ctl-msg">Controls need the API token (TELOS_API_TOKEN); scenario buttons work in emulation mode only.</span>
+</div>
+<main>
+  <section class="card" aria-label="Spectrum">
+    <h2>Spectrum <span class="sub" id="spec-sub"></span></h2>
+    <canvas id="psd" width="1100" height="300"></canvas>
+    <canvas id="wf" width="512" height="120" style="margin-top:8px"></canvas>
+  </section>
+  <section class="card" aria-label="Link">
+    <h2>Radio link A <span class="sub" id="link-sub"></span></h2>
+    <div class="kpis">
+      <div class="kpi"><label>SINR</label><span class="v" id="k-sinr">–</span><span class="u">dB</span></div>
+      <div class="kpi"><label>MCS</label><span class="v" id="k-mcs">–</span><span class="u" id="k-mcs-name"></span></div>
+      <div class="kpi"><label>NR-equivalent CQI</label><span class="v" id="k-cqi">–</span></div>
+      <div class="kpi"><label>BLER</label><span class="v" id="k-bler">–</span><span class="u">%</span></div>
+      <div class="kpi"><label>PHY rate</label><span class="v" id="k-rate">–</span><span class="u">kb/s</span></div>
+      <div class="kpi"><label>Controller</label><span class="v" id="k-ctl">–</span></div>
+    </div>
+    <canvas id="sp-sinr" width="520" height="90" style="margin-top:10px"></canvas>
+    <div class="hint" style="margin-top:6px" id="probe-line"></div>
+  </section>
+  <section class="card" aria-label="Transport">
+    <h2>Transport paths <span class="sub" id="net-sub"></span></h2>
+    <div id="paths"></div>
+    <canvas id="sp-good" width="520" height="90" style="margin-top:10px"></canvas>
+  </section>
+  <section class="card" aria-label="Alarms">
+    <h2>Active alarms <span class="sub" id="alarm-sub"></span></h2>
+    <div class="list" id="alarms"></div>
+  </section>
+  <section class="card span-2" aria-label="AI decisions">
+    <h2>AI decisions <span class="sub" id="ai-sub"></span></h2>
+    <div class="list" id="decisions"></div>
+  </section>
+  <section class="card span-2" aria-label="Nodes">
+    <h2>Embedded nodes and interlock <span class="sub" id="tx-sub"></span></h2>
+    <div class="nodes" id="nodes"></div>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const S = { hist: { sinr: [], a: [], b: [] }, token: "", lastSpec: null, floor: -112, lastWf: -1 };
+try { S.token = sessionStorage.getItem("telos_token") || ""; } catch (_) { /* storage may be blocked */ }
+const MCS = ["BPSK ½", "BPSK ¾", "QPSK ½", "QPSK ¾", "16QAM ½", "16QAM ¾", "64QAM ⅔", "64QAM ¾"];
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const fmt = (v, d = 1) => (v === null || v === undefined || Number.isNaN(v) ? "–" : Number(v).toFixed(d));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function ctx2d(canvas) { const g = canvas.getContext ? canvas.getContext("2d") : null; return g || null; }
+
+function drawSpectrum(sp) {
+  const c = $("psd"), g = ctx2d(c); if (!g || !sp) return;
+  const W = c.width, H = c.height, padL = 52, padB = 24, padT = 10, padR = 8;
+  const psd = sp.psd_dbm, n = psd.length;
+  const sorted = [...psd].sort((a, b) => a - b);
+  const floor = sorted[Math.floor(n / 2)];
+  S.floor = S.floor + 0.2 * (floor - S.floor);
+  const lo = S.floor - 8, hi = Math.max(sorted[n - 1] + 4, S.floor + 28);
+  const X = (f) => padL + ((f - sp.f0_offset_hz) / (sp.sample_rate)) * (W - padL - padR);
+  const Y = (v) => padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB);
+  g.clearRect(0, 0, W, H);
+  g.font = "12px " + css("--mono"); g.textBaseline = "middle";
+  g.strokeStyle = "rgba(111,143,240,.16)"; g.fillStyle = css("--ink-3"); g.lineWidth = 1;
+  for (let v = Math.ceil(lo / 10) * 10; v <= hi; v += 10) { g.beginPath(); g.moveTo(padL, Y(v)); g.lineTo(W - padR, Y(v)); g.stroke(); g.fillText(v + " dBm", 4, Y(v)); }
+  for (const ch of sp.channels) {
+    const f0 = ch.center_hz - sp.center_hz - ch.bw_hz / 2, f1 = f0 + ch.bw_hz;
+    const active = ch.id === sp.active_channel;
+    const hot = ch.interferer !== "none";
+    g.fillStyle = hot ? "rgba(255,107,122,.13)" : active ? "rgba(240,185,42,.12)" : "rgba(65,105,225,.10)";
+    g.fillRect(X(f0), padT, X(f1) - X(f0), H - padT - padB);
+    g.strokeStyle = active ? css("--gold") : hot ? css("--critical") : "rgba(111,143,240,.35)";
+    g.lineWidth = active ? 2 : 1; g.strokeRect(X(f0), padT, X(f1) - X(f0), H - padT - padB);
+    g.fillStyle = active ? css("--gold-2") : css("--ink-2"); g.textAlign = "center";
+    g.fillText("CH" + ch.id + (active ? " · link" : ""), (X(f0) + X(f1)) / 2, padT + 12);
+    g.fillStyle = hot ? css("--critical") : css("--ink-3");
+    g.fillText(hot ? ch.interferer + " +" + fmt(ch.excess_db, 0) + " dB" : fmt(ch.power_dbm, 0) + " dBm", (X(f0) + X(f1)) / 2, padT + 28);
+    g.textAlign = "left";
+  }
+  g.beginPath(); g.lineWidth = 1.6; g.strokeStyle = css("--royal-2");
+  psd.forEach((v, i) => { const x = X(sp.f0_offset_hz + (i + 0.5) * sp.df_hz), y = Y(clamp(v, lo, hi)); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+  g.stroke();
+  g.strokeStyle = "rgba(240,185,42,.55)"; g.setLineDash([4, 4]); g.beginPath();
+  g.moveTo(padL, Y(S.floor)); g.lineTo(W - padR, Y(S.floor)); g.stroke(); g.setLineDash([]);
+  g.fillStyle = css("--ink-3"); g.textAlign = "center";
+  for (let k = -1; k <= 1; k += 0.5) g.fillText(fmt((sp.center_hz + k * sp.sample_rate / 2) / 1e6, 2), X(k * sp.sample_rate / 2), H - 9);
+  g.textAlign = "left";
+  S.lo = lo; S.hi = hi;
+}
+
+const STOPS = [[0, [10, 26, 82]], [0.35, [42, 79, 214]], [0.62, [143, 178, 255]], [0.85, [240, 197, 64]], [1, [255, 246, 214]]];
+function colour(t) {
+  for (let i = 1; i < STOPS.length; i++) if (t <= STOPS[i][0]) {
+    const [t0, a] = STOPS[i - 1], [t1, b] = STOPS[i], u = (t - t0) / (t1 - t0);
+    return a.map((v, k) => Math.round(v + u * (b[k] - v)));
+  }
+  return STOPS[STOPS.length - 1][1];
+}
+function pushWaterfall(sp) {
+  const c = $("wf"), g = ctx2d(c); if (!g || !sp || sp.ts === S.lastWf) return;
+  S.lastWf = sp.ts;
+  const w = c.width, psd = sp.psd_dbm, lo = S.lo ?? S.floor - 8, hi = S.hi ?? S.floor + 28;
+  g.drawImage(c, 0, 1);
+  const row = g.createImageData(w, 1);
+  for (let x = 0; x < w; x++) {
+    const rgb = colour(clamp((psd[Math.floor((x * psd.length) / w)] - lo) / (hi - lo), 0, 1));
+    row.data.set([rgb[0], rgb[1], rgb[2], 255], 4 * x);
+  }
+  g.putImageData(row, 0, 0);
+}
+
+function spark(id, series, colours, lo, hi, unit) {
+  const c = $(id), g = ctx2d(c); if (!g) return;
+  const W = c.width, H = c.height; g.clearRect(0, 0, W, H);
+  const all = series.flat(); if (!all.length) return;
+  const mn = lo ?? Math.min(...all), mx = hi ?? Math.max(...all, mn + 1);
+  g.strokeStyle = "rgba(111,143,240,.16)"; g.beginPath(); g.moveTo(0, H - 1); g.lineTo(W, H - 1); g.stroke();
+  series.forEach((s, k) => {
+    g.beginPath(); g.lineWidth = 1.8; g.strokeStyle = colours[k];
+    s.forEach((v, i) => { const x = (i / Math.max(s.length - 1, 1)) * (W - 4) + 2, y = H - 6 - ((v - mn) / (mx - mn || 1)) * (H - 14); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.stroke();
+  });
+  g.fillStyle = css("--ink-3"); g.font = "11px " + css("--mono"); g.fillText(fmt(mx, 0) + unit, 4, 11); g.fillText(fmt(mn, 0) + unit, 4, H - 8);
+}
+
+function render(s) {
+  S.snap = s;
+  $("mode").textContent = s.mode; $("mode").className = "chip " + (s.mode === "hardware" ? "ok" : "gold");
+  $("scenario").textContent = s.scenario ? "scenario: " + s.scenario : "live RF";
+  $("clock").textContent = "t = " + Math.round(s.t_rel) + " s";
+  $("ai-toggle").textContent = "AI control: " + (s.ai_enabled ? "on" : "off (local fallback)");
+  const sp = s.spectrum, lk = s.link, net = s.net;
+  if (sp) {
+    drawSpectrum(sp); pushWaterfall(sp);
+    $("spec-sub").textContent = fmt(sp.center_hz / 1e6, 3) + " MHz · " + fmt(sp.sample_rate / 1e6, 2) + " MS/s · noise " + fmt(sp.noise_density_dbm_hz, 1) + " dBm/Hz" + (sp.ppm_est != null ? " · osc " + fmt(sp.ppm_est, 2) + " ppm" : "");
+  }
+  if (lk) {
+    $("k-sinr").textContent = fmt(lk.sinr_db); $("k-mcs").textContent = lk.mcs; $("k-mcs-name").textContent = MCS[lk.mcs] || "";
+    $("k-cqi").textContent = lk.cqi; $("k-bler").textContent = fmt(lk.bler_eff * 100, 1); $("k-rate").textContent = fmt(lk.phy_rate_bps / 1e3, 0);
+    $("k-ctl").textContent = lk.control === "ai" ? "AI" : "local"; $("k-ctl").className = "v " + (lk.control === "ai" ? "gold" : "");
+    $("link-sub").textContent = "channel " + lk.channel + (lk.up ? " · up" : " · DOWN");
+    S.hist.sinr.push(lk.sinr_db); S.hist.sinr = S.hist.sinr.slice(-120);
+    spark("sp-sinr", [S.hist.sinr], [css("--gold")], -5, 35, " dB");
+  }
+  const pr = s.probe;
+  $("probe-line").textContent = pr ? "Probe frames: " + pr.ok + "/" + pr.frames + " decoded at MCS " + pr.mcs + (pr.snr_db != null ? " · SNR " + fmt(pr.snr_db) + " dB" : "") + (pr.evm_db != null ? " · EVM " + fmt(pr.evm_db) + " dB" : "") + (pr.cfo_hz != null ? " · CFO " + fmt(pr.cfo_hz / 1e3, 2) + " kHz" : "") : "No probe frames this tick";
+  if (net) {
+    $("net-sub").textContent = "voice MOS " + fmt(net.voice_mos, 2) + " · goodput " + fmt(net.goodput_bps / 1e3, 0) + " kb/s";
+    const names = Object.keys(net.paths);
+    $("paths").innerHTML = names.map((n) => {
+      const p = net.paths[n], cap = Math.max(p.capacity_bps, 1), w = net.weights.voice[n] || 0;
+      return `<div class="path"><div class="name ${p.up ? "" : "off"}">${esc(n)}</div><div>
+        <div class="bar" title="delivered / capacity"><i style="width:${clamp((p.delivered_bps / cap) * 100, 0, 100)}%"></i></div></div>
+        <div class="meta"><span>${p.up ? "<b>up</b>" : "<b style='color:var(--critical)'>down</b>"}</span><span>cap <b>${fmt(p.capacity_bps / 1e3, 0)}</b> kb/s</span>
+        <span>tput <b>${fmt(p.delivered_bps / 1e3, 0)}</b></span><span>loss <b>${fmt(p.loss_ratio * 100, 1)}%</b></span>
+        <span>delay <b>${fmt(p.mean_delay_ms, 1)}</b> ms</span><span>jitter <b>${fmt(p.jitter_ms, 1)}</b></span><span>voice weight <b>${fmt(w * 100, 0)}%</b></span></div></div>`;
+    }).join("");
+    S.hist.a.push((net.paths.A || {}).delivered_bps / 1e3 || 0); S.hist.b.push((net.paths.B || {}).delivered_bps / 1e3 || 0);
+    S.hist.a = S.hist.a.slice(-120); S.hist.b = S.hist.b.slice(-120);
+    spark("sp-good", [S.hist.a, S.hist.b], [css("--gold"), css("--royal-2")], 0, null, " kb/s");
+  }
+  const al = s.alarms || [];
+  $("alarm-sub").textContent = al.length + " active" + (s.stats && s.stats.mttr_s != null ? " · MTTR " + fmt(s.stats.mttr_s, 0) + " s" : "");
+  const sev = { critical: 0, major: 1, minor: 2, warning: 3 };
+  $("alarms").innerHTML = al.length ? [...al].sort((a, b) => (sev[a.severity] ?? 9) - (sev[b.severity] ?? 9) || a.raised_at - b.raised_at).map((a) =>
+    `<div class="row"><span class="sev ${esc(a.severity)}">${esc(a.severity)}</span><div class="body"><b>${esc(a.cause)}</b> <span class="tag">${esc(a.entity)}</span><small>${esc(a.text)}</small>
+     ${a.root_cause_id ? `<small class="tag">symptom of ${esc(a.root_cause_id)}${a.incident ? " · " + esc(a.incident) : ""}</small>` : a.incident ? `<small class="tag">root cause · ${esc(a.incident)}</small>` : ""}</div>
+     <span class="t">${esc(a.id)}</span></div>`).join("") : '<div class="empty">No active alarms. The platform is healthy.</div>';
+  const ds = s.decisions || [];
+  $("ai-sub").textContent = s.stats && s.stats.ai ? Object.entries(s.stats.ai).map(([k, v]) => k + " " + v).join(" · ") : "";
+  $("decisions").innerHTML = ds.length ? ds.map((d) =>
+    `<div class="row"><span class="sev ${esc(d.status)}">${esc(d.status.replace("_", " "))}</span><div class="body"><b>${esc(d.agent)}</b> · ${esc(d.kind)} <span class="tag">${esc(JSON.stringify(d.params).slice(0, 90))}</span>
+     <small>${esc(d.rationale)}${d.reason ? " — " + esc(d.reason) : ""}</small></div><span class="t">${esc(d.id)}</span></div>`).join("") : '<div class="empty">No decisions yet.</div>';
+  const nodes = s.nodes || {};
+  const tx = s.tx || {};
+  $("tx-sub").textContent = "TX " + (tx.armed ? "ARMED" : "disarmed") + " · granted " + (tx.granted ?? 0) + " · denied " + (tx.denied ?? 0);
+  $("nodes").innerHTML = Object.entries(nodes).map(([id, n]) => {
+    const on = ((s.node_status || {})[id] || { online: true }).online;
+    return `<div class="node"><h3><span>${esc(id)}</span><span class="chip ${on ? "ok" : "bad"}">${on ? "online" : "stale"}</span></h3>
+      <div class="m"><span>kind</span><span>${esc(n.kind)}</span></div>
+      ${n.temp_c != null ? `<div class="m"><span>temperature</span><span>${fmt(n.temp_c)} °C</span></div>` : ""}
+      ${n.vbat_v != null ? `<div class="m"><span>supply</span><span>${fmt(n.vbat_v, 2)} V</span></div>` : ""}
+      ${n.cpu_pct != null ? `<div class="m"><span>cpu</span><span>${fmt(n.cpu_pct, 0)} %</span></div>` : ""}
+      ${n.rssi_dbm != null ? `<div class="m"><span>wi-fi rssi</span><span>${fmt(n.rssi_dbm, 0)} dBm</span></div>` : ""}</div>`;
+  }).join("") || '<div class="empty">No node telemetry yet.</div>';
+}
+
+// ------------------------------------------------------------------ transport
+function connect() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  let ws;
+  try { ws = new WebSocket(`${proto}://${location.host}/ws/stream`); } catch (_) { return poll(); }
+  ws.onopen = () => { $("conn").textContent = "live"; $("conn").className = "chip ok"; };
+  ws.onmessage = (ev) => { try { render(JSON.parse(ev.data)); } catch (e) { console.error(e); } };
+  ws.onclose = () => { $("conn").textContent = "reconnecting"; $("conn").className = "chip bad"; setTimeout(connect, 2000); };
+}
+async function poll() {
+  try { render(await (await fetch("/api/v1/state")).json()); $("conn").textContent = "polling"; } catch (_) { $("conn").textContent = "offline"; }
+  setTimeout(poll, 1500);
+}
+async function api(path, method, body) {
+  const r = await fetch(path, { method, headers: { "Content-Type": "application/json", Authorization: "Bearer " + S.token }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  $("ctl-msg").textContent = r.ok ? "OK" : (j.detail || r.statusText);
+  return r.ok;
+}
+function bind() {
+  $("toggle-controls").onclick = () => { const o = $("controls").classList.toggle("open"); $("toggle-controls").setAttribute("aria-expanded", o); };
+  $("token").value = S.token;
+  $("save-token").onclick = () => { S.token = $("token").value; try { sessionStorage.setItem("telos_token", S.token); } catch (_) {} $("ctl-msg").textContent = "Token stored for this tab."; };
+  $("ai-toggle").onclick = () => api("/api/v1/control/ai", "POST", { enabled: !(S.snap && S.snap.ai_enabled) });
+  document.querySelectorAll("[data-inject]").forEach((b) => (b.onclick = () => api("/api/v1/scenario/inject", "POST", JSON.parse(b.dataset.inject))));
+  $("psd").onclick = (ev) => {
+    const sp = S.snap && S.snap.spectrum; if (!sp) return;
+    const c = $("psd"), rect = c.getBoundingClientRect(), x = ((ev.clientX - rect.left) / rect.width) * c.width;
+    const f = ((x - 52) / (c.width - 60)) * sp.sample_rate + sp.f0_offset_hz;
+    const hit = sp.channels.find((ch) => Math.abs(ch.center_hz - sp.center_hz - f) <= ch.bw_hz / 2);
+    if (hit && S.token) api("/api/v1/control/channel", "POST", { channel: hit.id });
+    else if (hit) $("ctl-msg").textContent = "Open Controls and enter the API token to command a channel.";
+  };
+}
+bind(); connect();
+</script>
+</body>
+</html>

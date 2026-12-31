@@ -1,0 +1,20 @@
+# UERANSIM (5G UE + gNB simulator) built from the pinned git submodule third_party/UERANSIM.
+# Build prerequisites per upstream: make gcc g++ libsctp-dev lksctp-tools iproute2 cmake>=3.17 (Ubuntu 22.04 ships 3.22).
+FROM ubuntu:22.04 AS build
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends make gcc g++ libsctp-dev lksctp-tools iproute2 cmake ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+COPY third_party/UERANSIM /UERANSIM
+WORKDIR /UERANSIM
+RUN test -f Makefile || { echo "ERROR: run 'git submodule update --init third_party/UERANSIM' first" >&2; exit 1; } \
+ && make -j"$(nproc)"
+
+FROM ubuntu:22.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libsctp1 iproute2 iputils-ping net-tools \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=build /UERANSIM/build /ueransim
+ENV PATH=/ueransim:$PATH
+WORKDIR /ueransim

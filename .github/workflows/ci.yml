@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: requirements/lock-dev-py312.txt }
+      - run: pip install -r requirements/lock-dev-py312.txt && pip install --no-deps -e .
+      - run: ruff check src tests
+      - run: mypy src
+      - name: shell scripts
+        run: |
+          sudo apt-get update && sudo apt-get install -y shellcheck
+          shellcheck scripts/*.sh deploy/netns/*.sh deploy/docker/entrypoint.sh
+
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ matrix.python }}", cache: pip }
+      - name: system packages (real MQTT broker for the integration test)
+        run: sudo apt-get update && sudo apt-get install -y mosquitto
+      - run: pip install -e ".[dev]"
+      - run: pytest -q -m "not slow and not netns"
+
+  acceptance:
+    runs-on: ubuntu-24.04
+    needs: [lint]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: requirements/lock-dev-py312.txt }
+      - run: pip install -r requirements/lock-dev-py312.txt && pip install --no-deps -e .
+      - name: closed-loop acceptance (emulation)
+        run: telos verify --json verification.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: verification, path: verification.json }
+      - name: kernel data-plane tests (veth namespaces, nftables)
+        run: |
+          sudo apt-get update && sudo apt-get install -y nftables iproute2
+          sudo -E env "PATH=$PATH" pytest -q -m netns
+
+  containers:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: compose files are valid
+        run: |
+          ./scripts/gen-secrets.sh
+          docker compose --env-file env/emulation.env --profile emulation config -q
+          docker compose --env-file env/hardware.env --profile hardware config -q
+      - name: build the slim image
+        run: docker build -f deploy/docker/Dockerfile --build-arg FLAVOR=slim -t telos-platform:slim .
+      - name: image smoke test (stepped emulation run inside the container)
+        run: docker run --rm telos-platform:slim run --stepped 10 --scenario quiet --data-dir /tmp/telos
+
+  firmware:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install platformio
+      - name: build ESP32 node firmware
+        working-directory: firmware/esp32-node
+        env:
+          TELOS_WIFI_SSID: ci-network
+          TELOS_WIFI_PASSWORD: ci-password
+          TELOS_MQTT_HOST: 192.0.2.10
+        run: pio run

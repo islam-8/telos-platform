@@ -1,0 +1,18 @@
+[Unit]
+Description=TELOS edge agent (Raspberry Pi / Linux host health to MQTT)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=telos
+EnvironmentFile=-/etc/telos/edge-agent.env
+ExecStart=/opt/telos/venv/bin/telos edge-agent --mqtt-url ${MQTT_URL} --node-id ${NODE_ID} --interval 5
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

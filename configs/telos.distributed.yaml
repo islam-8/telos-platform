@@ -1,0 +1,21 @@
+# Microservice deployment: each service runs as its own process/container and exchanges events over MQTT.
+#   telos service phy      (owns the SDR, needs USB)
+#   telos service ran | fabric | nodes | faults | ai
+# A single process with an API/console can run `telos run` against the same broker for observability.
+mode: emulation
+tick_s: 1.0
+phy:
+  device: {driver: replay}
+  center_hz: 433920000
+  sample_rate: 2000000
+  channels: {count: 4, spacing_hz: 500000, link_fs: 500000}
+traffic:
+  source: pcap
+nodes:
+  synthetic: false                 # node telemetry arrives over MQTT (telos node-sim / ESP32 firmware)
+bus:
+  mqtt_url: mqtt://mosquitto:1883
+  client_id: telos
+  bridge_out: ["telos/v1/#"]
+  bridge_in: ["telos/v1/node/+/telemetry", "telos/v1/node/+/status"]
+data_dir: data

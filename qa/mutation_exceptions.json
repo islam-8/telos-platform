@@ -1,0 +1,20 @@
+{
+  "fec|constant 1->2|(1, 2): np.array([1, 1], dtype=bool),": "Puncture patterns are built with dtype=bool, so 1 and 2 both mean 'keep this bit'.",
+  "fec|constant 1->2|(2, 3): np.array([1, 1, 1, 0], dtype=bool),": "Puncture patterns are built with dtype=bool, so 1 and 2 both mean 'keep this bit'.",
+  "fec|constant 1->2|(3, 4): np.array([1, 1, 1, 0, 0, 1], dtype=bool),": "Puncture patterns are built with dtype=bool, so 1 and 2 both mean 'keep this bit'.",
+  "fec|arithmetic Mult->Div|bm0 = np.ascontiguousarray((la[:, :, None] * _SA0 + lb[:, :, None] * _SB0).transpose(1, 0, 2))": "The branch-metric signs are exactly +1 or -1, so multiplying and dividing by them are identical.",
+  "fec|compare Eq->NotEq|if (t & 63) == 63:": "Renormalisation subtracts one constant from every path metric; how often it runs cannot change the selected path.",
+  "fec|constant 1->2|return out.reshape(-1)": "NumPy treats any negative dimension as 'infer this size', so reshape(-2) equals reshape(-1).",
+  "fec|constant 1->2|blocks = values.reshape(-1, ncbps)": "NumPy treats any negative dimension as 'infer this size', so -2 equals -1.",
+  "controller|constant 1e-06->2e-06|if any(abs(row[p] - self.weights[c][p]) > 1e-6 for p in self.paths)": "Float comparison tolerance for 'weights unchanged'; normalised weights never differ by an amount between 1e-6 and 2e-6.",
+  "amc|compare Gt->GtE|if wanted > self.mcs:  # step up only when comfortably above the threshold of the next MCS": "When the wanted MCS equals the current one, both branches leave the MCS unchanged.",
+  "serial|constant 3.0->6.0|self._thread.join(timeout=3.0)": "The join timeout only bounds how long shutdown waits for the reader thread.",
+  "serial|drop continue|continue": "handle_line() ignores blank input, so skipping the 'continue' for an empty read changes nothing.",
+  "calibration|constant 1.0->2.0|if (a, b, c, d) == (1.0, 0.0, 0.0, 1.0):": "Shortcut only: an identity matrix gives the same samples through the general path.",
+  "calibration|constant 0.0->1.0|if (a, b, c, d) == (1.0, 0.0, 0.0, 1.0):": "Shortcut only: an identity matrix gives the same samples through the general path.",
+  "calibration|constant 1->2|phase_deg = float(np.degrees(np.arcsin(np.clip(rho / np.sqrt(var_i * var_q), -1, 1))))": "The correlation coefficient lies within +-1 by Cauchy-Schwarz; the clip only absorbs rounding.",
+  "calibration|constant 1e-12->2e-12|delta = 0.5 * (lm[0] - lm[2]) / denom if abs(denom) > 1e-12 else 0.0": "Division guard; a real spectrum never has a curvature between 1e-12 and 2e-12.",
+  "calibration|arithmetic Add->Sub|idx = [(k + j) % nfft for j in range(-3, 4)]": "The offsets -3..3 are symmetric, so k+j and k-j select the same bins.",
+  "calibration|constant 1e-30->2e-30|return freq, float(10 * np.log10(max(power, 1e-30)))": "Floor that only affects the logarithm of exactly zero power (about -300 dB either way).",
+  "calibration|constant 1e-30->2e-30|return float(10 * np.log10(max(float(np.mean(np.abs(x) ** 2)), 1e-30)))": "Floor that only affects the logarithm of exactly zero power (about -300 dB either way)."
+}

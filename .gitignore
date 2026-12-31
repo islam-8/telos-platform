@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# TELOS runtime artefacts
+data/iq/*
+!data/iq/README.md
+data/pcap/*.pcap
+data/pcap/*.pcapng
+!data/pcap/reference/
+logs/
+calibration/
+secrets/
+deploy/mosquitto/passwd
+*.sigmf-data
+.env
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+*.swp
+
+# Firmware
+.pio/
+firmware/**/.pio/

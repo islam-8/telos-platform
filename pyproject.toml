@@ -1,0 +1,120 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "telos-platform"
+version = "1.0.0"
+description = "TELOS: closed-loop telecom intelligence platform - RF/DSP, RAN link layer, SDN transport, fault observability and an AI control loop, with hardware and emulation modes."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Islam Emad Ismail" }]
+keywords = ["telecom", "sdr", "dsp", "ofdm", "5g", "sdn", "observability", "closed-loop", "aiops"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Telecommunications Industry",
+  "Intended Audience :: Science/Research",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: System :: Networking",
+  "Topic :: Scientific/Engineering",
+]
+dependencies = [
+  "numpy>=1.26,<3",
+  "scipy>=1.11,<2",
+  "pydantic>=2.6,<3",
+  "fastapi>=0.110,<1",
+  "uvicorn[standard]>=0.29,<1",
+  "prometheus-client>=0.20,<1",
+  "paho-mqtt>=2.0,<3",
+  "PyYAML>=6.0,<7",
+  "scikit-learn>=1.3,<2",
+  "pyserial>=3.5,<4",
+  "psutil>=5.9,<8",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8,<10",
+  "pytest-asyncio>=0.23",
+  "pytest-timeout>=2.2",
+  "httpx>=0.27,<1",
+  "ruff>=0.5",
+  "mypy>=1.10",
+  "types-PyYAML",
+  "types-psutil",
+  "types-pyserial",
+]
+
+[project.urls]
+Homepage = "https://github.com/islam-8/telos-platform"
+Issues = "https://github.com/islam-8/telos-platform/issues"
+
+[project.scripts]
+telos = "telos.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+telos = ["py.typed", "api/static/*", "ran/*.json", "dsp/*.json", "telemetry/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+filterwarnings = [
+  "error::RuntimeWarning",  # numerical problems (overflow, invalid value, divide by zero) are failures
+  "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]
+timeout = 600
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+  "slow: long-running tests (closed-loop scenarios, BLER sweeps)",
+  "hardware: requires physical SDR hardware (skipped unless TELOS_HW_TESTS=1)",
+  "netns: requires Linux network namespaces and CAP_NET_ADMIN",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "RUF"]
+ignore = ["E501", "B008", "SIM108", "RUF012", "UP007", "UP006", "UP035", "UP045"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["C408", "E731", "RUF059", "E702"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+plugins = ["pydantic.mypy"]
+
+[tool.vulture]
+paths = ["src"]
+min_confidence = 70
+# paho-mqtt calls these callbacks with a fixed signature; the unused parameters are required.
+ignore_names = ["userdata", "properties"]
+
+[tool.coverage.run]
+branch = true
+source = ["telos"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = [
+  "if __name__ == .__main__.:",
+  "raise SystemExit\\(main",
+]

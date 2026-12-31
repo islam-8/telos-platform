@@ -1,0 +1,29 @@
+[Unit]
+Description=TELOS closed-loop telecom platform (hardware mode)
+Documentation=https://github.com/islam-8/telos-platform
+After=network-online.target mosquitto.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=telos
+Group=telos
+SupplementaryGroups=plugdev dialout
+WorkingDirectory=/opt/telos
+EnvironmentFile=-/etc/telos/telos.env
+ExecStart=/opt/telos/venv/bin/telos run --config /etc/telos/telos.hardware.yaml
+Restart=on-failure
+RestartSec=5
+# raw packet capture and tc/ip/nft programming; nothing else
+AmbientCapabilities=CAP_NET_RAW CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_RAW CAP_NET_ADMIN
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/telos /var/log/telos
+StateDirectory=telos
+LogsDirectory=telos
+
+[Install]
+WantedBy=multi-user.target

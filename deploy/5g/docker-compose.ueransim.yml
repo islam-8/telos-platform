@@ -1,0 +1,45 @@
+# 5G reference lab, part 2: UERANSIM gNB + UE and the metrics relay. Part 1 (Open5GS 5GC) is started by scripts/5g-lab.sh from the
+# srsRAN Project's official docker setup (pinned submodule) under the project name "telos5g", which creates network telos5g_ran.
+name: telos5g
+services:
+  ueransim-gnb:
+    build:
+      context: ../..
+      dockerfile: deploy/5g/Dockerfile.ueransim
+    image: telos-ueransim:3.2.8
+    container_name: telos5g-gnb
+    command: ["nr-gnb", "-c", "/etc/ueransim/gnb.yaml"]
+    volumes:
+      - ./ueransim/gnb.yaml:/etc/ueransim/gnb.yaml:ro
+    cap_add: [NET_ADMIN]
+    networks:
+      ran:
+        ipv4_address: 10.53.1.20
+
+  ueransim-ue:
+    image: telos-ueransim:3.2.8
+    container_name: telos5g-ue
+    command: ["nr-ue", "-c", "/etc/ueransim/ue.yaml"]
+    volumes:
+      - ./ueransim/ue.yaml:/etc/ueransim/ue.yaml:ro
+    cap_add: [NET_ADMIN]
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    depends_on:
+      - ueransim-gnb
+    networks:
+      ran:
+        ipv4_address: 10.53.1.21
+
+  # Open5GS binds each NF's Prometheus endpoint to a loopback address inside the 5gc container (SMF 127.0.0.4, PCF 127.0.0.13);
+  # this relay runs in the same network namespace and republishes them on 10.53.1.2:9091 for Prometheus and TELOS.
+  core5g-metrics-relay:
+    image: telos-platform:slim
+    container_name: telos5g-metrics-relay
+    network_mode: "container:open5gs_5gc"
+    command: ["python", "-m", "telos.edge.metrics_relay", "--listen", "0.0.0.0:9091", "http://127.0.0.4:9090/metrics", "http://127.0.0.13:9090/metrics"]
+
+networks:
+  ran:
+    external: true
+    name: telos5g_ran

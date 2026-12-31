@@ -1,0 +1,82 @@
+# TELOS hardware mode (MODE=hardware): live RF from a real SDR, real NIC capture and the Linux kernel data plane.
+# Receive-only by default. Transmission needs tx.enabled + TELOS_ALLOW_TX=1 + a declared conducted (cabled, attenuated)
+# set-up; read docs/hardware/rf-regulatory-safety.md first.
+mode: hardware
+tick_s: 2.0
+log_level: INFO
+site:
+  name: telos-lab
+phy:
+  device:
+    driver: auto                   # local SoapySDR radio first (RTL-SDR/HackRF/Pluto/USRP), then rtl_tcp
+    soapy_args: ""                 # e.g. "driver=rtlsdr" or "driver=plutosdr,uri=ip:192.168.2.1"
+    tx_soapy_args: null            # separate TX radio for loopback (e.g. "driver=hackrf"); RX stays on soapy_args
+    rtltcp_host: 127.0.0.1
+    rtltcp_port: 1234
+  center_hz: 433920000
+  sample_rate: 2400000             # RTL-SDR friendly; link channels are 600 kHz wide
+  gain_db: 30
+  ppm: 0.0
+  calibration_file: calibration/rx.json   # written by `telos calibrate`; ignored while absent
+  channels:
+    count: 4
+    spacing_hz: 600000
+    link_fs: 600000
+  initial_channel: 1
+  allowed_channels: [1, 2]         # channels fully inside tx.allowlist_hz (the controller never selects others)
+  reference_beacon_hz: null        # absolute frequency of a CW beacon in a channel guard gap enables the AFC loop
+  probe:
+    enabled: true
+    frames_per_tick: 3
+    payload_bytes: 48
+link:
+  fixed_loss_db: 60.0              # documented cabled attenuation between TX and RX
+tx:
+  enabled: false
+  allowlist_hz: [[433050000, 434790000]]
+  gain_db: null                    # set explicitly (device gain scale!) before enabling, e.g. 0 for a HackRF
+  max_gain_db: null
+  conducted_only: true
+  attenuation_db: 0.0              # declare the real total attenuation of the cabled path
+  min_attenuation_db: 50.0
+  licensed_ack: null
+  max_burst_s: 0.25
+  max_duty_cycle: 0.1
+  audit_log: logs/tx_audit.jsonl
+ran:
+  bler_target: 0.1
+  overhead: 0.9
+transport:
+  backend: linux                   # tc/netem shaping + nft/ip policy routing (see deploy/netns/setup-lab-netns.sh)
+  primary: A
+  min_dwell_s: 10.0
+  linux:
+    netns: telos-a                 # null = operate on the host network namespace
+    use_netem: true
+    dry_run: false
+    ping_count: 3
+    ping_interval_s: 0.2
+    ping_targets: {A: 10.99.1.2, B: 10.99.2.2}
+  paths:
+    - {name: A, kind: rf, iface: veth-a, nexthop: 10.99.1.2, capacity_bps: 1350000, delay_ms: 6.0, jitter_ms: 1.0, loss: 0.0}
+    - {name: B, kind: static, iface: veth-b, nexthop: 10.99.2.2, capacity_bps: 12000000, delay_ms: 28.0, jitter_ms: 4.0, loss: 0.002}
+traffic:
+  source: none
+  capture_iface: null              # e.g. veth-a-peer / eth0: passive flow, RTP and TCP analysis via AF_PACKET
+nodes:
+  synthetic: false
+  host_sensors: true
+  host_node_id: rpi-gw
+  serial_ports: []                 # e.g. [{port: /dev/ttyACM0, baud: 115200, node_id: stm32-rf}]
+  stale_s: 30
+ai:
+  enabled: true
+  guard:
+    channel_dwell_s: 20
+    path_dwell_s: 15
+api:
+  host: 127.0.0.1
+  port: 8080
+bus:
+  mqtt_url: mqtt://localhost:1883  # Mosquitto: ESP32 nodes publish here; override with TELOS_BUS_URL
+data_dir: data

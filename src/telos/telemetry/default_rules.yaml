@@ -1,0 +1,205 @@
+# TELOS alarm rules (ITU-T X.733 style). Metric names are produced by telos.telemetry.faults.build_metric_view.
+# op: ">" | "<"; a rule raises after `for_s` seconds of violation and clears after `clear_for_s` seconds past
+# `clear_threshold` (hysteresis). `caused_by` lists upstream rule ids used for root-cause analysis.
+rules:
+  - id: rf-interference
+    cause: Interference
+    event_type: communicationsAlarm
+    severity: major
+    metric: phy.active_excess_db
+    op: ">"
+    threshold: 6.0
+    clear_threshold: 3.0
+    for_s: 0
+    clear_for_s: 2
+    entity: "channel:{channel}"
+    text: "In-band interference {value:.1f} dB above the noise floor on the active channel"
+
+  - id: link-degraded
+    cause: Degraded signal
+    event_type: qualityOfServiceAlarm
+    severity: major
+    metric: link.sinr_db
+    op: "<"
+    threshold: 8.0
+    clear_threshold: 11.0
+    for_s: 2
+    clear_for_s: 3
+    entity: "link:A"
+    caused_by: [rf-interference, sdr-clock-drift, node-overtemp]
+    text: "Link SINR {value:.1f} dB is below the 8 dB service threshold"
+
+  - id: link-down
+    cause: Loss of signal
+    event_type: communicationsAlarm
+    severity: critical
+    metric: link.up
+    op: "<"
+    threshold: 0.5
+    clear_threshold: 0.5
+    for_s: 2
+    clear_for_s: 2
+    entity: "link:A"
+    caused_by: [rf-interference, sdr-disconnected]
+    text: "Link A is down (no decodable frames)"
+
+  - id: high-loss-A
+    cause: Packet loss
+    event_type: qualityOfServiceAlarm
+    severity: major
+    metric: net.paths.A.loss_ratio
+    op: ">"
+    threshold: 0.12
+    clear_threshold: 0.06
+    for_s: 2
+    clear_for_s: 4
+    entity: "path:A"
+    caused_by: [link-degraded, link-down, rf-interference]
+    text: "Path A loss ratio {value:.1%}"
+
+  - id: voice-mos-low
+    cause: Service degraded
+    event_type: qualityOfServiceAlarm
+    severity: major
+    metric: net.voice_mos
+    op: "<"
+    threshold: 3.2
+    clear_threshold: 3.6
+    for_s: 3
+    clear_for_s: 4
+    entity: "service:voice"
+    caused_by: [high-loss-A, link-degraded, link-down, path-b-down]
+    text: "Voice MOS {value:.2f} is below 3.2"
+
+  - id: path-b-down
+    cause: Loss of signal
+    event_type: communicationsAlarm
+    severity: major
+    metric: net.paths.B.up
+    op: "<"
+    threshold: 0.5
+    clear_threshold: 0.5
+    for_s: 2
+    clear_for_s: 2
+    entity: "path:B"
+    text: "Backup path B is unavailable"
+
+  - id: sdr-overflow
+    cause: Receiver failure
+    event_type: equipmentAlarm
+    severity: minor
+    metric: phy.overflow_rate
+    op: ">"
+    threshold: 0.0
+    clear_threshold: 0.0
+    for_s: 0
+    clear_for_s: 10
+    entity: "sdr:rx"
+    text: "SDR sample overflows detected (USB/host cannot keep up)"
+
+  - id: sdr-disconnected
+    cause: Receiver failure
+    event_type: equipmentAlarm
+    severity: critical
+    metric: phy.device_connected
+    op: "<"
+    threshold: 0.5
+    clear_threshold: 0.5
+    for_s: 1
+    clear_for_s: 2
+    entity: "sdr:rx"
+    text: "SDR device is disconnected or failing to stream"
+
+  - id: sdr-clock-drift
+    cause: Frequency drift
+    event_type: equipmentAlarm
+    severity: minor
+    metric: phy.ppm_error_abs
+    op: ">"
+    threshold: 3.0
+    clear_threshold: 1.5
+    for_s: 3
+    clear_for_s: 5
+    entity: "sdr:clock"
+    caused_by: [node-overtemp]
+    text: "SDR oscillator error {value:.1f} ppm exceeds 3 ppm"
+
+  - id: node-overtemp
+    cause: High temperature
+    event_type: environmentalAlarm
+    severity: major
+    metric: node.*.temp_c
+    op: ">"
+    threshold: 65.0
+    clear_threshold: 58.0
+    for_s: 3
+    clear_for_s: 5
+    entity: "node:{wild}"
+    text: "Node temperature {value:.1f} C"
+
+  - id: node-low-battery
+    cause: Power problem
+    event_type: environmentalAlarm
+    severity: minor
+    metric: node.*.vbat_v
+    op: "<"
+    threshold: 3.45
+    clear_threshold: 3.6
+    for_s: 3
+    clear_for_s: 5
+    entity: "node:{wild}"
+    text: "Node battery {value:.2f} V"
+
+  - id: node-stale
+    cause: Communication failure
+    event_type: communicationsAlarm
+    severity: major
+    metric: node.*.age_s
+    op: ">"
+    threshold: 20.0
+    clear_threshold: 10.0
+    for_s: 0
+    clear_for_s: 2
+    entity: "node:{wild}"
+    text: "No telemetry from node for {value:.0f} s"
+
+  - id: core5g-down
+    cause: Service unavailable
+    event_type: communicationsAlarm
+    severity: major
+    metric: core5g.reachable
+    op: "<"
+    threshold: 0.5
+    clear_threshold: 0.5
+    for_s: 3
+    clear_for_s: 2
+    entity: "core:5gc"
+    text: "5G core metrics endpoint is unreachable"
+
+  - id: ai-anomaly
+    cause: Anomaly
+    event_type: processingErrorAlarm
+    severity: warning
+    metric: ai.anomaly_score
+    op: ">"
+    threshold: 0.8
+    clear_threshold: 0.5
+    for_s: 2
+    clear_for_s: 5
+    entity: "ai:detector"
+    caused_by: [rf-interference, link-degraded, high-loss-A]
+    text: "Multivariate anomaly score {value:.2f}"
+
+  - id: slo-burn
+    cause: SLO breach
+    event_type: qualityOfServiceAlarm
+    severity: warning
+    metric: slo.voice.breached
+    op: ">"
+    threshold: 0.5
+    clear_threshold: 0.5
+    for_s: 0
+    clear_for_s: 5
+    entity: "slo:voice"
+    caused_by: [voice-mos-low, high-loss-A, link-degraded]
+    text: "Voice SLO error budget is burning too fast"
