@@ -6,7 +6,7 @@
 ARG FLAVOR=slim
 
 # ------------------------------------------------------------------------------------------------ slim base
-FROM python:3.12-slim-bookworm AS base-slim
+FROM python:3.15-slim-bookworm AS base-slim
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
  && apt-get install -y --no-install-recommends iproute2 iputils-ping nftables openvswitch-common ca-certificates \
