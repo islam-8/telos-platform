@@ -75,7 +75,7 @@ pydantic==2.14.4
     #   fastapi
 pydantic-core==2.50.5
     # via pydantic
-pygments==2.21.0
+pygments==2.21.1
     # via pytest
 pyserial==3.5
     # via telos-platform (pyproject.toml)
